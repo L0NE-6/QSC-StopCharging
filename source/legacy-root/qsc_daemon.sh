@@ -10,6 +10,7 @@ PIDFILE="$MODDIR/qsc.pid"
 LOG="$MODDIR/log.log"
 NOW_C="$MODDIR/now_c"
 POWER_SWITCH="$MODDIR/power_switch"
+RESUME_STAMP="$MODDIR/resume_stamp"
 # ---------------- Android 5-11 兼容：busybox 兜底 ----------------
 BUSYBOX=""
 for p in /data/adb/magisk/busybox /data/adb/ksu/bin/busybox /system/xbin/busybox /system/bin/busybox /sbin/busybox; do
@@ -65,6 +66,9 @@ load_config() {
 		*) LOG_ENABLED=1 ;;
 	esac
 	LOG_MAX_LINES="$(conf_get_or log_max_lines 300)"
+	# 防抖：两次「恢复→再停充」之间的最小间隔秒数（默认 60）。0 = 关闭防抖。
+	MIN_CYCLE="$(conf_get_or min_cycle 60)"
+	case "$MIN_CYCLE" in ''|*[!0-9]*) MIN_CYCLE=60 ;; esac
 	case "$LOG_MAX_LINES" in
 		''|*[!0-9]*) LOG_MAX_LINES=300 ;;
 	esac
@@ -397,7 +401,10 @@ dumpsys battery reset >/dev/null 2>&1
 rm -f "$NOW_C"
 load_config
 update_config_log
-log_line "启动: 停止电量=$POWER_STOP 恢复电量=$POWER_START 延时=$POWER_STOP_TIME charge_full=$CHARGE_FULL power_reset=$POWER_RESET"
+log_line "启动: 停止电量=$POWER_STOP 恢复电量=$POWER_START 延时=$POWER_STOP_TIME charge_full=$CHARGE_FULL power_reset=$POWER_RESET min_cycle=$MIN_CYCLE"
+if [ "$POWER_STOP" -gt "$POWER_START" ] && [ "$((POWER_STOP - POWER_START))" -lt 5 ]; then
+	log_line "⚠️ 配置告警：停止电量($POWER_STOP) 与恢复电量($POWER_START) 间隔不足 5，容易反复停充，建议拉开到 5~10"
+fi
 build_switch_list
 [ -n "$SWITCH_LIST" ] || log_line "开机扫描未发现充电开关节点，将持续重新扫描"
 
@@ -444,6 +451,15 @@ while true; do
 	switch_stop_mode=0
 	full_log=0
 	reset_log=0
+	cycle_blocked=0
+	if [ "$MIN_CYCLE" -gt 0 ] && [ -f "$RESUME_STAMP" ]; then
+		last_resume="$(cat "$RESUME_STAMP" 2>/dev/null | tr -dc '0-9')"
+		now_ts="$(date +%s)"
+		if [ -n "$last_resume" ] && [ "$now_ts" -ge "$last_resume" ] \
+		   && [ "$((now_ts - last_resume))" -lt "$MIN_CYCLE" ]; then
+			cycle_blocked=1
+		fi
+	fi
 
 	if [ "$BAT_CHARGING" = "1" ]; then
 		rotate_log
@@ -496,7 +512,11 @@ while true; do
 			fi
 		fi
 
-		# 执行停止充电
+		# 执行停止充电（带防抖：距上次恢复不足 MIN_CYCLE 秒则跳过，避免反复停充伤电池）
+		if [ "$switch_stop_mode" = "1" ] && [ "$cycle_blocked" = "1" ]; then
+			log_line "电量$BAT_LEVEL 距上次恢复不足 ${MIN_CYCLE} 秒，跳过本次停充（防抖）"
+			switch_stop_mode=0
+		fi
 		if [ "$switch_stop_mode" = "1" ]; then
 			if [ "$CHARGE_FULL" != "1" ] && [ ! -f "$POWER_SWITCH" ]; then
 				if [ "$POWER_STOP_TIME" -gt "0" ]; then
@@ -509,7 +529,7 @@ while true; do
 			rc=$?
 			touch "$POWER_SWITCH"
 			if [ "$rc" = "0" ]; then
-				log_line "电量$BAT_LEVEL 停止充电"
+				log_line "电量$BAT_LEVEL 停止充电（阈值 停${POWER_STOP_NOW}/恢复${POWER_START_NOW}）"
 			fi
 		else
 			reset_log=1
@@ -540,8 +560,10 @@ while true; do
 			qsc_power_start
 			rc=$?
 			rm -f "$POWER_SWITCH"
+			# 防抖：记录本次恢复时刻，避免阈值过近导致秒级反复停充（issue #7）
+			date +%s > "$RESUME_STAMP" 2>/dev/null || true
 			if [ "$rc" = "0" ]; then
-				log_line "电量$BAT_LEVEL 恢复充电"
+				log_line "电量$BAT_LEVEL 恢复充电（阈值 停${POWER_STOP_NOW}/恢复${POWER_START_NOW}）"
 			fi
 		fi
 	fi
