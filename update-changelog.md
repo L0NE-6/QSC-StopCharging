@@ -1,9 +1,14 @@
-## v19 — 20261004-v19 (versionCode 2026100423)
+## v20 — 20261229（versionCode 2026100424）
 
-- 新增 `min_cycle` 防抖间隔（默认 60 秒）：两次「恢复充电 → 再次停充」之间不足该值时跳过停充，
-  修复阈值接近或机型充电节点异常时秒级反复停充、损伤电池的问题（issue #7）；
-- 停充/恢复日志补上当时生效的阈值：`电量45 停止充电（阈值 停85/恢复30）`，便于自查配置是否被正确读取；
-- 启动时若「停止电量 − 恢复电量 < 5」打印配置告警，提示拉开间隔；
-- 安卓 5-17 适配版与 1-5 遗留 root 版同步更新。
+- 扩展充电开关节点适配：补充华硕 ROG / ASUS `asuslib`（`charging_suspend_en` / `charger_limit_en` /
+  `bypass_stop_charging` / `smartchg_stop_charging`）、华为 `hw_power/charger/charge_data/enable_charger`、
+  `cms_class/disable_charge`，以及新机型常见的 `charge_enabled`、`charge_control_enabled`、
+  `charge_charger_state`、`connect_disable`、`ChargerEnable`、`battery/device/Charging_Enable`、
+  `ac/device/power_supply/usb/power_switch`；
+- 通用扫描补全上述节点名的通配符匹配（仍排除 `handle_stop_charging` 与 `charge_control_limit`）；
+- 靠近停充/恢复阈值时把轮询间隔从 3 秒缩短到 1 秒，减少息屏充电冲过阈值（如设 85% 停在 87%）；
+- `probe.sh` 候选节点与扫描目录同步补充 `asuslib` / `hw_power` / `cms_class` 等；
+- 安卓 5-17 适配版与 1-5 遗留 root 版同步更新；
+- `versionCode`：2026100423 → 2026100424。
 
 完整历史见仓库根目录 `CHANGELOG.md`。

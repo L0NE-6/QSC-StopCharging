@@ -238,6 +238,22 @@ build_switch_list() {
 	append_entry /proc/mtk_battery_cmd/current_cmd 0_0 0_1
 	append_entry /proc/mtk_battery_cmd/en_power_path 1 0
 	append_entry /proc/mtk_charger/en_power_path 1 0
+	# 华硕 ROG / ASUS：asuslib 充电挂起与限流开关
+	append_entry /sys/class/asuslib/charging_suspend_en 0 1
+	append_entry /sys/class/asuslib/charger_limit_en 0 1
+	append_entry /sys/class/asuslib/bypass_stop_charging 0 1
+	append_entry /sys/class/asuslib/smartchg_stop_charging 0 1
+	# 华为 / 荣耀：hw_power 充电使能
+	append_entry /sys/class/hw_power/charger/charge_data/enable_charger 1 0
+	# 其它厂商 / 新机型常见开关节点
+	append_entry /sys/class/cms_class/disable_charge 0 1
+	append_entry /sys/class/power_supply/ac/device/power_supply/usb/power_switch 1 0
+	append_entry /sys/class/power_supply/battery/ChargerEnable 1 0
+	append_entry /sys/class/power_supply/battery/charge_enabled 1 0
+	append_entry /sys/class/power_supply/battery/charge_control_enabled 1 0
+	append_entry /sys/class/power_supply/battery/charge_charger_state 1 0
+	append_entry /sys/class/power_supply/battery/connect_disable 0 1
+	append_entry /sys/class/power_supply/battery/device/Charging_Enable 1 0
 
 	# 通用扫描：只匹配充电控制相关且可安全 0/1 写入的文件
 	for f in /sys/class/power_supply/*/* /sys/class/power_supply/*/*/* /sys/class/qcom-battery/*; do
@@ -250,9 +266,9 @@ build_switch_list() {
 		case "$n" in
 			*charge_behaviour*)
 				append_entry "$f" auto inhibit-charge ;;
-			*input_suspend*|*charge*disable*|*disable*charge*|*stop_charge*|*stop_charging*|*charging_suspend*|*slate_mode*|*store_mode*)
+			*input_suspend*|*charge*disable*|*disable*charge*|*connect_disable*|*stop_charge*|*stop_charging*|*charging_suspend*|*slate_mode*|*store_mode*)
 				append_entry "$f" 0 1 ;;
-			*charging_enabled*|*charging_enable*|*enable_charge*|*enable_charging*)
+			*charging_enabled*|*charging_enable*|*enable_charge*|*enable_charging*|*charge_enabled*|*ChargerEnable*|*Charging_Enable*|*charge_charger_state*|*charge_control_enabled*)
 				append_entry "$f" 1 0 ;;
 		esac
 	done
@@ -598,7 +614,15 @@ while true; do
 		fi
 	fi
 
-	sleep 3
+	# 靠近阈值时缩短轮询间隔：息屏充电也不容易冲过停充阈值
+	if [ "$BAT_CHARGING" = "1" ] && [ "$POWER_STOP_NOW" -gt "$POWER_START_NOW" ] \
+	   && [ "$BAT_LEVEL" -ge "$((POWER_STOP_NOW - 2))" ]; then
+		sleep 1
+	elif [ -f "$POWER_SWITCH" ] && [ "$BAT_LEVEL" -le "$((POWER_START_NOW + 1))" ]; then
+		sleep 1
+	else
+		sleep 3
+	fi
 done
 #version=2026100404
 # ##

@@ -55,6 +55,19 @@ OUT="$MODDIR/probe.log"
 /sys/class/power_supply/battery/constant_charge_current_max
 /sys/class/power_supply/battery/input_current_limit
 /sys/class/power_supply/battery/battery_charging_enabled
+/sys/class/power_supply/battery/ChargerEnable
+/sys/class/power_supply/battery/charge_enabled
+/sys/class/power_supply/battery/charge_control_enabled
+/sys/class/power_supply/battery/charge_charger_state
+/sys/class/power_supply/battery/connect_disable
+/sys/class/power_supply/battery/device/Charging_Enable
+/sys/class/power_supply/ac/device/power_supply/usb/power_switch
+/sys/class/asuslib/charging_suspend_en
+/sys/class/asuslib/charger_limit_en
+/sys/class/asuslib/bypass_stop_charging
+/sys/class/asuslib/smartchg_stop_charging
+/sys/class/hw_power/charger/charge_data/enable_charger
+/sys/class/cms_class/disable_charge
 /sys/kernel/debug/google_charger/chg_suspend
 /sys/kernel/debug/google_charger/chg_mode
 /proc/driver/charger_limit_enable
@@ -72,7 +85,7 @@ OUT="$MODDIR/probe.log"
 	done
 	echo ""
 	echo "---------- 自动扫描 ----------"
-	find /sys/class/power_supply /sys/class/qcom-battery /sys/kernel/debug -maxdepth 3 -type f 2>/dev/null | grep -E -i 'input_suspend|charge.*(enable|disable|stop|suspend)|(enable|disable|stop).*charge|slate_mode|store_mode|charge_behaviour|charge_control|current_limit' | while IFS= read -r f; do
+	find /sys/class/power_supply /sys/class/qcom-battery /sys/class/asuslib /sys/class/hw_power /sys/class/cms_class /sys/kernel/debug -maxdepth 3 -type f 2>/dev/null | grep -E -i 'input_suspend|charge.*(enable|disable|stop|suspend)|(enable|disable|stop).*charge|slate_mode|store_mode|charge_behaviour|charge_control|current_limit|connect_disable|ChargerEnable|Charging_Enable' | while IFS= read -r f; do
 		lsline="$(ls -l "$f" 2>/dev/null)"
 		w="no"
 		case "$lsline" in -*w*) w="yes" ;; esac
@@ -82,7 +95,7 @@ OUT="$MODDIR/probe.log"
 	echo "---------- 扩展扫描 ----------"
 	echo "== /sys/class 顶层 =="
 	ls -1 /sys/class 2>/dev/null
-	for d in /sys/class/power_supply /sys/class/qcom-battery /sys/class/charger /sys/class/mi_charger /sys/class/xiaomi_charger /sys/devices/virtual/power_supply; do
+	for d in /sys/class/power_supply /sys/class/qcom-battery /sys/class/charger /sys/class/mi_charger /sys/class/xiaomi_charger /sys/class/asuslib /sys/class/hw_power /sys/class/cms_class /sys/devices/virtual/power_supply; do
 		[ -d "$d" ] || continue
 		echo "== $d =="
 		find "$d" -maxdepth 3 2>/dev/null

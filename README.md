@@ -74,7 +74,7 @@ QSC 定量停充是一个运行在 root 环境下的充电控制模块：
 - [QSC定量停充_安卓5-17适配版_20261004.zip](dist/QSC定量停充_安卓5-17适配版_20261004.zip)
 - [QSC定量停充_安卓1-5遗留root实验版.zip](dist/QSC定量停充_安卓1-5遗留root实验版.zip)
 
-也可以到本仓库的 **Releases** 页面下载。发布按版本分开、依次递增：**v1**（首个版本）、**v2**（qcom-battery，红米 K40 / K50U 实测可用）、**v3**（管理器内更新）、**v4**（修复小米 14 反复充停）、**v5**（扩展节点扫描 + `charge_behaviour`）、**v6**（`charge_control_limit` 尝试）、**v7**（常规更新）、**v8**（MCA `input_suspend` 适配尝试）、**v9**（MCA `charge_enable` 直接关充电）、**v10**（修复 17 Pro 停充后充电图标不消失）、**v11**（展锐 `stop_charge` 机型停充后自动隐藏充电标识）、**v12**（修复隐藏充电标识后电量显示冻结）、**v13**（移除温控 + 合并开关脚本）、**v14**（常规更新）、**v15**（常规更新与优化）、**v16**（移除 `charge_control_limit` 误写）、**v17**（日志开关与自动清理）、**v18**（OPlus `mmi_charging_enable` 适配）、**v19**（防抖 `min_cycle` + 阈值日志，当前版本），后续版本继续递增；`dist/` 目录始终是最新版。
+也可以到本仓库的 **Releases** 页面下载。发布按版本分开、依次递增：**v1**（首个版本）、**v2**（qcom-battery，红米 K40 / K50U 实测可用）、**v3**（管理器内更新）、**v4**（修复小米 14 反复充停）、**v5**（扩展节点扫描 + `charge_behaviour`）、**v6**（`charge_control_limit` 尝试）、**v7**（常规更新）、**v8**（MCA `input_suspend` 适配尝试）、**v9**（MCA `charge_enable` 直接关充电）、**v10**（修复 17 Pro 停充后充电图标不消失）、**v11**（展锐 `stop_charge` 机型停充后自动隐藏充电标识）、**v12**（修复隐藏充电标识后电量显示冻结）、**v13**（移除温控 + 合并开关脚本）、**v14**（常规更新）、**v15**（常规更新与优化）、**v16**（移除 `charge_control_limit` 误写）、**v17**（日志开关与自动清理）、**v18**（OPlus `mmi_charging_enable` 适配）、**v19**（防抖 `min_cycle` + 阈值日志）、**v20**（扩展充电开关节点适配 + 近阈值加速轮询，当前版本），后续版本继续递增；`dist/` 目录始终是最新版。
 
 ---
 
@@ -188,6 +188,14 @@ QSC-StopCharging/
 
 <details>
 <summary>点击展开完整更新日志</summary>
+
+### v20 — 20261229（versionCode 2026100424）
+
+- 扩展充电开关节点适配：补充华硕 `asuslib`、华为 `hw_power`、`cms_class` 及新机型常见的 `charge_enabled`、`charge_control_enabled`、`charge_charger_state`、`connect_disable`、`ChargerEnable`、`battery/device/Charging_Enable`、`usb/power_switch` 等节点；
+- 通用扫描补全上述节点名的通配符匹配（仍排除 `handle_stop_charging` 与 `charge_control_limit`）；
+- 靠近停充/恢复阈值时把轮询间隔从 3 秒缩短到 1 秒，减少息屏充电冲过阈值；
+- `probe.sh` 同步补充候选节点与扫描目录；安卓 5-17 适配版与 1-5 遗留 root 版同步更新；
+- `versionCode`：2026100423 → 2026100424。
 
 ### v19 — 20261004（versionCode 2026100423）
 
